@@ -1,0 +1,62 @@
+---
+import { topics, type Paper } from '../data/publications';
+import type { Lang } from '../lib/site';
+
+interface Props { paper: Paper; lang: Lang; compact?: boolean }
+const { paper, lang, compact } = Astro.props;
+const href = 'https://doi.org/' + paper.doi;
+const keywords = [
+  ...paper.tags.flatMap(tag => Object.values(topics[tag])),
+  paper.representative ? '代表作 Selected' : '',
+].join(' ');
+const authors = paper.authors.replace(/[#*]/g, '');
+const names = authors.split(', ');
+const short = names.length > 4 ? names.slice(0, 3).join(', ') + ', et al.' : authors;
+const split = paper.venue.search(/\. (?=(?:Online )?\d{4}\b)/);
+const journal = split < 0 ? paper.venue : paper.venue.slice(0, split);
+const details = split < 0 ? '' : paper.venue.slice(split);
+---
+<article class:list={['paper', { compact }]} data-topics={paper.tags.join(' ')} data-year={paper.year} data-keywords={keywords}>
+  <h3 lang="en"><a href={href} target="_blank" rel="noopener noreferrer">{paper.title}</a></h3>
+  {compact ? (
+    <p class="reference" lang="en">{short} <cite>{journal}</cite>&nbsp;({paper.year}).</p>
+  ) : (
+    <>
+      <p class="authors" lang="en">{paper.authors.split(/([#*])/).map(part =>
+        part === '#' || part === '*' ? <sup>{part}</sup> : part
+      )}</p>
+      <p class="reference" lang="en"><cite>{journal}</cite>{details}</p>
+      <div class="tools">
+        <a href={href} target="_blank" rel="noopener noreferrer">DOI {paper.doi}</a>
+        <button type="button" aria-live="polite" data-reference={authors + ' ' + paper.title + ' ' + paper.venue + ' ' + href} hidden>
+          {lang === 'zh' ? '复制引文' : 'Copy citation'}
+        </button>
+        {paper.representative && <span>{lang === 'zh' ? '代表作' : 'Selected'}</span>}
+      </div>
+    </>
+  )}
+</article>
+
+<style>
+  .paper { padding-block: 24px; color: var(--text) }
+  .paper + .paper { border-top: 1px solid var(--line) }
+  h3 { font: bold clamp(18px,1.6vw,22px)/1.35 var(--serif); color: var(--ink); text-wrap: pretty }
+  a:hover, button:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em }
+  .authors { font-size: 15px; line-height: 1.65; margin-top: 8px }
+  sup { font-size: .75em; line-height: 0 }
+  .reference { margin-top: 5px; font: 17px/1.5 Georgia,'Times New Roman',serif; color: var(--muted) }
+  cite { color: var(--text) }
+  .tools { display: flex; gap: 0 20px; flex-wrap: wrap; align-items: center; margin-top: 4px; font-size: 14px; color: var(--link) }
+  .tools button { min-height: 36px; text-decoration: underline; text-decoration-color: #acb7c2; text-underline-offset: 4px }
+  .tools button:hover { text-decoration-color: currentColor }
+  .tools span { color: var(--accent) }
+  .compact { padding-block: 19px }
+  .compact h3 { font-size: clamp(18px,1.4vw,20px); line-height: 1.4 }
+  .compact .reference { font-size: 16px; text-wrap: pretty }
+  @media (max-width: 700px) {
+    .paper { padding-block: 19px }
+    .reference { font-size: 16px }
+    .tools { gap: 0 14px }
+    .tools a { padding-block: 5px }
+  }
+</style>

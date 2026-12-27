@@ -1,0 +1,90 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHeading from '../../components/PageHeading.astro';
+import Paper from '../../components/Paper.astro';
+import { members } from '../../data/members';
+import { publications } from '../../data/publications';
+import { research, site } from '../../data/lab';
+import { languagePaths, url, type Lang } from '../../lib/site';
+
+export function getStaticPaths() { return languagePaths() }
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === 'zh';
+const sections = research.map(area => ({
+  ...area,
+  articles: area.papers.map(doi => {
+    const paper = publications.find(item => item.doi === doi);
+    if (!paper) throw new Error('Unknown publication in ' + area.id + ': ' + doi);
+    return paper;
+  }),
+  people: area.profiles.map(slug => {
+    const member = members.find(item => item.slug === slug);
+    if (!member) throw new Error('Unknown member in ' + area.id + ': ' + slug);
+    return member;
+  }),
+}));
+---
+<Layout route="research" {lang}>
+  <div class="wrap page">
+    <PageHeading {lang} route="research" />
+    <div class="research">
+      <nav aria-label={zh ? '本页目录' : 'On this page'}>
+        {sections.map(area => <a href={'#' + area.id}>{area.title[lang]}</a>)}
+      </nav>
+      <div>
+        {sections.map(area => (
+          <section id={area.id}>
+            <h2>{area.title[lang]}</h2>
+            <p>{area.summary[lang]}</p>
+            <div class="profiles">
+              <span>{zh ? '相关成员' : 'People'}</span>
+              {area.people.map(m => <a href={url(lang, 'members', m.slug)}>{m.name[lang]}</a>)}
+            </div>
+            {area.articles.length > 0 && <div class="references">
+              {area.articles.map(paper => <Paper {lang} {paper} compact />)}
+              {area.topic && <a class="inline-link" href={url(lang, 'publications') + '?topic=' + area.topic}>
+                {zh ? '查看相关论文' : 'View related publications'}
+              </a>}
+            </div>}
+          </section>
+        ))}
+        <div class="funding">
+          <p>{site.funding[lang]}</p>
+          <a class="inline-link" href={url(lang, 'publications')}>{zh ? '全部论文' : 'All publications'}</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .research {
+    display: grid;
+    grid-template-columns: minmax(210px, 22%) 1fr;
+    gap: 6%;
+    align-items: start;
+  }
+  nav { display: grid; position: sticky; top: calc(var(--header) + 25px); border-top: 2px solid var(--ink) }
+  nav a { color: var(--link); border-bottom: 1px solid var(--line); padding: 14px 6px 14px 0 }
+  nav a:hover, .profiles a:hover { text-decoration: underline; color: var(--accent) }
+  .research > div { max-width: 800px }
+  section { border-top: 2px solid var(--ink); padding-block: 20px 42px }
+  section:target h2 { color: var(--accent) }
+  p { font-size: 17px; color: var(--text); line-height: 1.95 }
+  h2 { margin-bottom: 14px }
+  .profiles { display: flex; gap: 4px 18px; align-items: baseline; flex-wrap: wrap; margin-top: 16px }
+  .profiles span { color: var(--muted); font-size: 15px }
+  .profiles a { color: var(--link); text-decoration: underline; text-decoration-color: #aebecd }
+  .references { border-top: 1px solid var(--line); margin-top: 24px }
+  .inline-link { color: var(--accent) }
+  .funding { border-top: 1px solid var(--line); padding-top: 24px }
+  .funding p { font-size: 16px }
+  @media(max-width: 800px) {
+    .research { display: block }
+    nav { position: static; border-top: 1px solid var(--line); margin-bottom: 28px }
+    nav a { font-size: 15px; padding-block: 9px }
+    section { padding-block: 18px 30px }
+    p { font-size: 16px; line-height: 1.85 }
+  }
+</style>

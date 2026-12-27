@@ -1,0 +1,118 @@
+---
+import { site } from '../data/lab';
+import { base, nav, routes, url, type Lang, type Route } from '../lib/site';
+import Icon from '../components/Icon.astro';
+import '../styles/global.css';
+
+interface Props {
+  lang: Lang;
+  route: Route;
+  slug?: string;
+  title?: string;
+  notFound?: boolean;
+  description?: string;
+}
+const { lang, route, slug, title, description, notFound } = Astro.props;
+const zh = lang === 'zh';
+const alternate = zh ? 'en' : 'zh';
+const pageTitle = title ?? (route === 'home' ? site.name[lang] : nav[route][lang]);
+const suffix = zh ? '李晋课题组 · 海南医科大学' : 'LiJin Lab · Hainan Medical University';
+const siteTitle = route === 'home' && !title ? suffix : pageTitle + ' | ' + suffix;
+const canonical = (language: Lang) => new URL(url(language, route, slug), Astro.site);
+const home = url(lang);
+---
+<!doctype html>
+<html lang={zh ? 'zh-CN' : 'en'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{siteTitle}</title>
+    <meta name="description" content={description || pageTitle + ' · ' + site.description[lang]} />
+    {notFound && <meta name="robots" content="noindex"/>}
+    <link rel="icon" href={base + 'favicon.svg'} type="image/svg+xml" />
+    {zh && <link rel="preload" href={base + 'fonts/lab-serif.woff2'} as="font" type="font/woff2" crossorigin="anonymous" />}
+    {Astro.site && !notFound && <>
+      <link rel="canonical" href={canonical(lang)} />
+      <link rel="alternate" hreflang="zh-CN" href={canonical('zh')} />
+      <link rel="alternate" hreflang="en" href={canonical('en')} />
+    </>}
+    <slot name="head" />
+  </head>
+  <body id="top">
+    <a class="skip" href="#main">{zh ? '跳至正文' : 'Skip to content'}</a>
+    <header class="masthead">
+      <div class="wrap mast-inner">
+        <div class="identity">
+          <a class="wordmark" href={home} aria-label={zh ? 'LiJin Lab 李晋课题组首页' : 'LiJin Lab home'}>LiJin Lab</a>
+          <p class="institution">
+            <strong>{site.university[lang]}</strong>
+            <span>{site.school[lang]}</span>
+          </p>
+        </div>
+        <button id="menu" hidden type="button" aria-expanded="false" aria-controls="navigation" aria-label={zh ? '导航菜单' : 'Navigation menu'}>
+          <Icon name="menu" size={23}/><Icon name="close" size={23}/>
+        </button>
+        <nav id="navigation" aria-label={zh ? '主导航' : 'Main navigation'}>
+          {routes.map(key => (
+            <a href={url(lang, key)} aria-current={route === key && !notFound ? 'page' : undefined}>{nav[key][lang]}</a>
+          ))}
+        </nav>
+        <a id="language" lang={alternate} hreflang={alternate} href={url(alternate, route, slug)}>
+          {zh ? 'English' : '中文'}
+        </a>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><slot /></main>
+    <footer>
+      <div class="wrap foot-inner">
+        <div>
+          <p>© <span id="copyright-year">{new Date().getFullYear()}</span> <a class="foot-name" href={home}>LiJin Lab</a></p>
+          <p>{site.university[lang]} · {site.school[lang]}</p>
+        </div>
+        <a href={'mailto:' + site.email}>{site.email}</a>
+        <a href="#top">{zh ? '返回顶部' : 'Back to top'} <Icon name="up" size={16} /></a>
+      </div>
+    </footer>
+    <script>
+      document.querySelector('#copyright-year')!.textContent = new Intl.DateTimeFormat('en', {
+        timeZone: 'Asia/Shanghai', year: 'numeric',
+      }).format(new Date());
+      const toggle = document.querySelector<HTMLButtonElement>('#menu')!;
+      const mast = document.querySelector('header')!;
+      const menu = document.querySelector<HTMLElement>('#navigation')!;
+      const language = document.querySelector<HTMLAnchorElement>('#language')!;
+      const small = matchMedia('(max-width: 960px)');
+
+      function setMenu(open: boolean) {
+        toggle.hidden = !small.matches;
+        toggle.setAttribute('aria-expanded', String(open));
+        menu.hidden = small.matches && !open;
+      }
+      toggle.addEventListener('click', () => setMenu(menu.hidden));
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && small.matches && !menu.hidden) {
+          setMenu(false);
+          toggle.focus();
+        }
+      });
+      document.addEventListener('click', event => {
+        if (event.target instanceof Element && (!mast.contains(event.target) || event.target.closest('a'))) setMenu(false);
+      });
+      mast.addEventListener('focusout', event => {
+        if (event.relatedTarget instanceof Node && !mast.contains(event.relatedTarget)) setMenu(false);
+      });
+      small.addEventListener('change', () => setMenu(false));
+      setMenu(false);
+      window.addEventListener('pageshow', () => setMenu(false));
+
+      function syncLanguage() {
+        language.search = location.search;
+        language.hash = location.hash;
+      }
+      syncLanguage();
+      for (const event of ['pageshow', 'popstate', 'hashchange', 'filterschange']) {
+        window.addEventListener(event, syncLanguage);
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,8 @@
+---
+import { nav, type Lang, type Route } from '../lib/site';
+interface Props { lang: Lang; route: Route }
+const { lang, route } = Astro.props;
+---
+<div class="page-heading">
+  <h1>{nav[route][lang]}</h1>
+</div>

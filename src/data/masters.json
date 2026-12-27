@@ -1,0 +1,37 @@
+[
+  { "entryYear": 2026, "zh": "华培杰", "en": "Peijie Hua", "slug": "peijie-hua" },
+  { "entryYear": 2026, "zh": "郑远婷", "en": "Yuanting Zheng", "slug": "yuanting-zheng" },
+  { "entryYear": 2026, "zh": "胥辰斐", "en": "Chenfei Xu", "slug": "chenfei-xu" },
+  { "entryYear": 2026, "zh": "马飞", "en": "Fei Ma", "slug": "fei-ma" },
+  { "entryYear": 2026, "zh": "解林鑫", "en": "Linxin Xie", "slug": "linxin-xie" },
+  { "entryYear": 2026, "zh": "张佳莹", "en": "Jiaying Zhang", "slug": "jiaying-zhang" },
+
+  { "entryYear": 2025, "zh": "谢欣宜", "en": "Xinyi Xie", "slug": "xinyi-xie", "photo": "xxy.jpg" },
+  { "entryYear": 2025, "zh": "邹大宇", "en": "Dayu Zou", "slug": "dayu-zou", "photo": "zdy.jpg" },
+  { "entryYear": 2025, "zh": "刘禹希", "en": "Yuxi Liu", "slug": "yuxi-liu", "photo": "lyx.jpg" },
+  { "entryYear": 2025, "zh": "郭婷婷", "en": "Tingting Guo", "slug": "tingting-guo", "photo": "gtt.jpg" },
+  { "entryYear": 2025, "zh": "吉家宏", "en": "Jiahong Ji", "slug": "jiahong-ji",
+    "focus": {
+      "zh": "研究课题：医学影像与多组学数据融合分析，重点关注慢性肾病等复杂疾病的分子机制、疾病异质性及精准分层研究，利用MRI、病理影像、空间转录组和单细胞组学等多模态数据探索疾病进展规律与潜在治疗靶点。",
+      "en": "Research focus: Medical imaging and multi-omics data fusion, with emphasis on molecular mechanisms, disease heterogeneity, and precision stratification in complex diseases such as chronic kidney disease. The work integrates MRI, pathology images, spatial transcriptomics, and single-cell omics to investigate disease progression and potential therapeutic targets."
+    }
+  },
+  { "entryYear": 2025, "zh": "王昌骐", "en": "Changqi Wang", "slug": "changqi-wang", "photo": "wcq.jpg",
+    "focus": {
+      "zh": "研究课题：主要从事全切片病理图像（WSI）的人工智能分析研究，重点关注真实医院小样本场景下的弱监督学习、患者参照式建模与可解释病理图像分类。",
+      "en": "Research focus: Artificial intelligence analysis of whole-slide pathology images (WSI), with emphasis on weakly supervised learning, patient-referenced modeling, and interpretable pathology image classification in real-world small-sample hospital scenarios."
+    }
+  },
+
+  { "entryYear": 2024, "zh": "陈建", "en": "Jian Chen", "slug": "jian-chen", "photo": "cj.png",
+    "focus": {
+      "zh": "研究课题：药物微观世界的探究。",
+      "en": "Research focus: Exploring the microscopic world of drugs."
+    }
+  },
+  { "entryYear": 2024, "zh": "蔡幸君", "en": "Xingjun Cai", "slug": "xingjun-cai", "photo": "cxj.png" },
+
+  { "entryYear": 2023, "zh": "刘新颖", "en": "Xinying Liu", "slug": "xinying-liu", "photo": "lxy.jpg", "graduation": "2026-07" },
+  { "entryYear": 2023, "zh": "王学峰", "en": "Xuefeng Wang", "slug": "xuefeng-wang", "photo": "wxf.jpg", "graduation": "2026-07" },
+  { "entryYear": 2023, "zh": "张瑞杰", "en": "Ruijie Zhang", "slug": "ruijie-zhang", "photo": "zrj.jpg", "graduation": "2026-07" }
+]

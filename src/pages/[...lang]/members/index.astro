@@ -1,0 +1,148 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import PageHeading from '../../../components/PageHeading.astro';
+import Portrait from '../../../components/Portrait.astro';
+import Icon from '../../../components/Icon.astro';
+import { members, rosterMonth } from '../../../data/members';
+import { groups, summary } from '../../../lib/roster';
+import { languagePaths, url, type Lang } from '../../../lib/site';
+
+export function getStaticPaths() { return languagePaths() }
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === 'zh';
+const sections = groups.map(group => ({
+  ...group,
+  people: members.filter(m => m.group === group.id).sort((a,b) => (b.graduated ?? 0) - (a.graduated ?? 0)),
+}));
+const intro = summary(members.map(m => m.group), rosterMonth, lang);
+const description = zh ? '课题组教师、博士研究生、硕士研究生及历届校友名录。' : 'Faculty, PhD students, master’s students and alumni.';
+const placeholder = zh ? '姓名、拼音或年份' : 'Name or year';
+---
+<Layout {lang} route="members" {description}>
+  <div class="wrap page">
+    <PageHeading {lang} route="members" />
+    <p class="summary">{intro}</p>
+    <noscript><p>{zh ? '名册更新于 ' : 'Directory as of '}{rosterMonth}</p></noscript>
+    <div class="filter-bar" hidden>
+      <div class="choices" role="group" aria-label={zh ? '按身份筛选成员' : 'Filter people by role'}>
+        <button type="button" data-id="" aria-pressed="true">{zh ? '全部' : 'All'}</button>
+        {sections.map(group => <button type="button" data-id={group.id} aria-pressed="false" hidden={!group.people.length}>{group[lang]}</button>)}
+      </div>
+      <div class="find">
+        <label>
+          <Icon name="search" size={18} />
+          <input type="search" placeholder={placeholder} aria-label={placeholder} autocomplete="off" />
+        </label>
+        <span role="status" aria-atomic="true">{members.length}{zh ? ' 人' : ' people'}</span>
+      </div>
+    </div>
+
+    {sections.map(group => (
+      <section data-group={group.id} hidden={!group.people.length}>
+        <h2>
+          {group[lang]}
+          {group.id === 'alumni' && <a class="albums" href={url(lang, 'life')}>{zh ? '历届合影' : 'Group photos'}</a>}
+          {group.id.startsWith('msc') && <small>{group.people[0]?.study?.entryYear}{zh ? ' 级硕士研究生' : ' cohort'}</small>}
+        </h2>
+        <div class="directory">
+          {group.people.map(member => (
+            <a class:list={['person', { 'text-only': !member.photo }]} id={'member-' + member.slug} href={url(lang,'members',member.slug)}
+               data-study={member.study && JSON.stringify(member.study)}
+               data-names={member.name.zh + ' ' + member.name.en + ' ' + member.slug.split('-').reverse().join(' ')}>
+              {member.photo && <Portrait {member} small={group.id !== 'faculty'}/>}
+              <div>
+                <h3>{member.name[lang]}</h3>
+                {member.study ? (
+                  <>
+                    <p class="other-name" lang={zh ? 'en' : 'zh-CN'}>{member.name[zh ? 'en' : 'zh']}</p>
+                    <p class="study-role">{member.role[lang]}</p>
+                  </>
+                ) : !member.destination && <p>{member.role[lang]}</p>}
+                {member.destination && <p class="destination">{member.destination[lang]}</p>}
+                {member.interests && <p class="interests">{member.interests[lang]}</p>}
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+    <div id="empty" hidden>
+      <p>{zh ? '当前分组中没有匹配的成员。' : 'No matching members in this group.'}</p>
+      <button type="button">{zh ? '查看全部成员' : 'Show everyone'}</button>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  import { setupDirectory } from '../../../lib/directory';
+  setupDirectory();
+</script>
+
+<style>
+  .summary { font-size: 16px; color: var(--text); margin: -8px 0 22px }
+  .filter-bar, .find, .find label { display: flex; align-items: center }
+  .filter-bar { justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; border-bottom: 1px solid var(--line) }
+  .choices { display: flex; flex-wrap: wrap; gap: 0 clamp(16px, 2.2vw, 32px) }
+  .choices button { color: var(--link); min-height: 50px; font-size: 16px; border-bottom: 2px solid transparent }
+  .choices button:hover, .choices button[aria-pressed=true], #empty button { color: var(--accent) }
+  .choices button[aria-pressed=true] { font-weight: 600; border-color: currentColor }
+  .find { gap: 18px; color: var(--muted); font-size: 15px }
+  .find label { gap: 10px; border: 1px solid #a7b5c1; padding-inline: 10px; color: var(--muted) }
+  .find label:focus-within { outline: 2px solid var(--link); outline-offset: 1px }
+  input { color: var(--ink); min-width: 0; width: 170px; padding: 0; height: 36px; outline: none; border: 0; background: transparent }
+  input::placeholder { color: var(--muted) }
+  [role=status] { white-space: nowrap; text-align: right; min-width: 3em }
+  #empty { padding-top: 36px }
+  #empty button { margin-top: 8px; text-decoration: underline; min-height: 44px }
+  section { margin-top: 32px }
+  section:not([hidden]) ~ section { padding-top: 32px; border-top: 1px solid var(--line) }
+  .person:target { outline: 2px solid var(--link); outline-offset: 6px }
+  h2 { font-size: 25px; margin-bottom: 24px }
+  .albums { float: right; color: var(--accent); font: 400 15px/2 Arial, 'Microsoft YaHei', sans-serif }
+  .albums:hover { text-decoration: underline }
+  section:not([data-group=alumni]) .destination { display: none }
+  h2 small { margin-left: 14px; font: 400 16px/1.5 Arial, 'Microsoft YaHei', sans-serif; color: var(--muted) }
+  .directory { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 28px 5% }
+  [data-group=faculty] .directory { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 34px }
+  .person { display: grid; grid-template-columns: 30% minmax(0,1fr); align-items: center; gap: 20px }
+  .person.text-only { display: block; align-self: center; border-left: 2px solid var(--line); padding: 3px 0 3px 18px }
+  [data-group=faculty] .person { grid-template-columns: minmax(112px, 27%) minmax(0,1fr); gap: 24px }
+  .person h3 { color: var(--link); font: 700 20px/1.4 var(--serif); margin-bottom: 5px }
+  .person:hover h3 { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px }
+  .person p { font-size: 15px; color: var(--text); line-height: 1.75 }
+  .person .other-name { color: var(--muted); font: 17px/1.5 var(--serif) }
+  [data-group^=msc] .study-role { display: none }
+  .person .interests { margin-top: 10px; color: var(--muted) }
+  @media (max-width: 960px) {
+    .directory { grid-template-columns: repeat(2,minmax(0,1fr)) }
+    [data-group=faculty] .person { grid-template-columns: minmax(88px, 27%) 1fr; gap: 16px; align-items: start }
+    .person .interests { font-size: 14px }
+    .find { width: 100%; justify-content: space-between; margin-bottom: 14px }
+    .find label { flex: 1 }
+    input { width: 100%; height: 40px; font-size: 16px }
+  }
+  @media (max-width: 740px) {
+    .directory { gap: 24px 20px }
+    [data-group=faculty] .directory { grid-template-columns: 1fr; row-gap: 26px }
+    .person { display: block }
+    [data-group=faculty] .person { display: grid }
+    .person h3 { font-size: 19px }
+    .person:not(.text-only) h3 { margin-top: 9px }
+    .person.text-only { padding-left: 12px }
+    .person p { font-size: 14px }
+    .person .other-name { font-size: 16px }
+    .summary { margin-bottom: 12px; font-size: 15px; text-wrap: pretty }
+    .summary:lang(zh) { white-space: pre-line; line-height: 1.95 }
+    .choices { width: 100%; gap: 0 14px }
+    .choices:lang(zh) { gap: 0 10px; justify-content: space-between }
+    .choices button { font-size: 15px; min-height: 44px }
+    h2 { font-size: 22px; margin-bottom: 20px }
+    section { margin-top: 24px }
+  }
+  @media (max-width: 385px) {
+    .choices:lang(zh) button { font-size: 14px }
+    .choices:lang(zh) { gap: 0 7px }
+  }
+  @media print { .filter-bar { display: none } }
+</style>

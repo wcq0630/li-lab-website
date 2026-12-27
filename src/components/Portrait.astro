@@ -1,0 +1,26 @@
+---
+import { Image } from 'astro:assets';
+import type { Member } from '../data/members';
+interface Props { member: Member; large?: boolean; small?: boolean }
+const { member, large = false, small = false } = Astro.props;
+---
+{member.photo ? (
+  <Image
+    src={member.photo}
+    alt=""
+    class:list={['portrait', { large }]}
+    width={large ? 780 : 480}
+    widths={large ? [320, 480, 780] : [160, 240, 320, 480]}
+    sizes={large ? '(max-width: 700px) 60vw, 335px' : small ? '(max-width: 740px) 42vw, 125px' : '(max-width: 740px) 28vw, 165px'}
+    priority={large}
+    quality={84}
+  />
+) : (
+  <div class:list={['initial','portrait',{large}]} aria-hidden="true">{member.name.zh[0]}</div>
+)}
+<style>
+  .portrait { object-fit: cover; object-position: 50% 25%; aspect-ratio: 4/5; width: 100%; height: auto; background: var(--tint) }
+  .portrait.large { aspect-ratio: auto }
+  .initial { display: grid; place-items: center; font: 48px 'Songti SC', STSong, SimSun, serif; color: var(--muted) }
+  .initial.large { font-size: 74px; aspect-ratio: 4/5 }
+</style>

@@ -1,0 +1,136 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import Icon from '../../../components/Icon.astro';
+import Portrait from '../../../components/Portrait.astro';
+import { members, rosterMonth, type Member } from '../../../data/members';
+import { groups } from '../../../lib/roster';
+import { languagePaths, url, nav, type Lang } from '../../../lib/site';
+import { research, site } from '../../../data/lab';
+
+export function getStaticPaths() {
+  return languagePaths().flatMap(({ params, props }) => members.map(member => ({
+    params: { ...params, slug: member.slug },
+    props: { ...props, member },
+  })));
+}
+interface Props { lang: Lang; member: Member }
+const { lang, member } = Astro.props;
+const zh = lang === 'zh';
+const name = member.name[lang];
+const list = url(lang, 'members') + '#member-' + member.slug;
+const group = groups.find(g => g.id === member.group)!;
+const peers = members.filter(m => m.slug !== member.slug && (member.study
+  ? m.study?.entryYear === member.study.entryYear
+  : !m.study && m.group === member.group));
+const topics = research.filter(area => area.profiles.includes(member.slug));
+const cohort = member.study?.entryYear;
+const peerLabel = cohort
+  ? (zh ? cohort + ' 级同学' : cohort + ' cohort')
+  : (zh ? '其他成员 · ' : 'More people · ') + group[lang];
+const description = cohort
+  ? (zh ? cohort + ' 级硕士研究生' : 'MSc cohort of ' + cohort)
+  : member.role[lang];
+---
+<Layout {lang} route="members" slug={member.slug} title={name} description={name + ' · ' + description}>
+  <div class="wrap page" data-member-group={member.group} data-study={member.study && JSON.stringify(member.study)}>
+    <nav class="breadcrumb" aria-label={zh ? '面包屑导航' : 'Breadcrumb'}>
+      <a href={url(lang)}>{nav.home[lang]}</a><span>/</span>
+      <a href={list} data-return>{nav.members[lang]}</a><span>/</span>
+      <span aria-current="page">{name}</span>
+    </nav>
+    <article class:list={{ 'no-photo': !member.photo }}>
+      {member.photo && <div class="photo"><Portrait {member} large /></div>}
+      <div class="biography">
+        <div class="name">
+          <h1>{name}</h1>
+          <span lang={zh ? 'en' : 'zh-CN'}>{member.name[zh ? 'en' : 'zh']}</span>
+        </div>
+        <p class="role">{member.role[lang]}</p>
+        {member.study && <p class="cohort" hidden={member.group !== 'alumni'}>
+          {zh ? member.study.entryYear + ' 年入学' : 'Entered in ' + member.study.entryYear}
+        </p>}
+        {member.study && <noscript><p>{zh ? '名册更新于 ' : 'Directory as of '}{rosterMonth}</p></noscript>}
+        <p class="affiliation">{site.university[lang]} · {site.school[lang]}</p>
+        {member.destination && <p class="destination">{member.destination[lang]}</p>}
+        {member.focus && <p class="focus">{member.focus[lang]}</p>}
+        {member.interests && <section>
+          <h2>{zh ? '研究方向' : 'Research interests'}</h2>
+          <p>{member.interests[lang]}</p>
+        </section>}
+        {topics.length > 0 && <div class="related">
+          <span>{zh ? '相关研究' : 'Related research'}</span>
+          {topics.map(topic => <a href={url(lang, 'research') + '#' + topic.id}>{topic.title[lang]}</a>)}
+        </div>}
+        {member.email && <a class="inline-link" href={'mailto:' + member.email}><Icon name="mail" /> {member.email}</a>}
+        <a class="inline-link back" href={list} data-return><Icon name="left" />{zh ? '返回团队成员' : 'Back to people'}</a>
+      </div>
+    </article>
+    {peers.length > 0 && <aside>
+      <strong>{cohort ? <a href={url(lang, 'members') + '?q=' + cohort + '级'}>{peerLabel}</a> : peerLabel}</strong>
+      {peers.map(peer => <a data-peer href={url(lang,'members',peer.slug)}>{peer.name[lang]}</a>)}
+    </aside>}
+  </div>
+</Layout>
+<script>
+  import { groupFrom } from '../../../lib/filters';
+  import { followCalendar, studyStatus } from '../../../lib/roster-browser';
+
+  const profile = document.querySelector<HTMLElement>('[data-member-group]')!;
+  const lang = document.documentElement.lang === 'zh-CN' ? 'zh' : 'en';
+  followCalendar(month => {
+    if (profile.dataset.study) {
+      const { group, role } = studyStatus(profile, month);
+      profile.dataset.memberGroup = group;
+      profile.querySelector('.role')!.textContent = role[lang];
+      profile.querySelector<HTMLElement>('.cohort')!.hidden = group !== 'alumni';
+    }
+    const query = new URLSearchParams(location.search);
+    const params = new URLSearchParams();
+    if (groupFrom(query)) params.set('group', profile.dataset.memberGroup!);
+    const q = query.get('q');
+    if (q) params.set('q', q);
+    document.querySelectorAll<HTMLAnchorElement>('[data-return], #navigation [aria-current]').forEach(link => {
+      link.search = params.toString();
+    });
+    // Peers share the entry year, even if their actual graduation dates differ.
+    params.delete('q');
+    document.querySelectorAll<HTMLAnchorElement>('[data-peer]').forEach(link => {
+      link.search = params.toString();
+    });
+  });
+</script>
+
+<style>
+  .breadcrumb, aside, .name { display: flex; align-items: center; flex-wrap: wrap; gap: 14px }
+  .breadcrumb { font-size: 15px; color: var(--muted) }
+  .breadcrumb span:last-child { color: var(--ink) }
+  .breadcrumb a:hover, aside a:hover { text-decoration: underline }
+  article { display: grid; grid-template-columns: minmax(210px, 24%) 1fr; gap: 6%; margin-block: 36px 52px }
+  .no-photo { display: block; border-top: 2px solid var(--ink); padding-top: 24px }
+  [data-member-group]:not([data-member-group=alumni]) .destination { display: none }
+  .destination { color: var(--text); font-size: 17px; margin-bottom: 18px }
+  .cohort { color: var(--text); margin-bottom: 6px }
+  .related { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); margin-block: 14px }
+  .related a { color: var(--link); text-decoration: underline; text-decoration-color: var(--line) }
+  .related a:hover { color: var(--accent); text-decoration-color: currentColor }
+  .photo { max-width: 275px; align-self: start }
+  .biography { max-width: 720px; padding-top: 8px }
+  .name { align-items: baseline; gap: 18px }
+  .name span { color: var(--muted); font: 24px var(--serif) }
+  .role { color: var(--text); font-size: 18px; margin: 14px 0 6px }
+  .affiliation { color: var(--muted); margin-bottom: 20px }
+  .focus { color: var(--text); font-size: 17px; margin: 28px 0 18px; line-height: 2 }
+  section { padding-block: 10px 18px; color: var(--text) }
+  h2 { margin-bottom: 10px; font-size: 20px; color: var(--ink) }
+  .back { margin-top: 16px; color: var(--accent) }
+  aside { gap: 16px 34px; padding-top: 30px; border-top: 1px solid var(--line) }
+  aside a { color: var(--link) }
+  @media (max-width: 700px) {
+    article { display: block; margin-block: 26px 38px }
+    .photo { width: min(60%,230px); margin-bottom: 20px }
+    .name span { font-size: 20px }
+    .role, .focus { font-size: 16px }
+    .affiliation { font-size: 15px }
+    aside strong { flex-basis: 100% }
+  }
+</style>

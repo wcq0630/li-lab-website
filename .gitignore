@@ -3,3 +3,26 @@ dist/
 .astro/
 .vercel/
 .DS_Store
+output/
+.playwright-cli/
+%SystemDrive%/
+.env
+.env.*
+*.pem
+*.key
+*.log
+*.local
+.vscode/
+.idea/
+
+# Local archive. Only tracked, in-use assets are needed for the site.
+src/assets/originals/
+src/assets/images/bio-hero.png
+src/assets/images/icons/
+src/assets/images/lab-logo.png
+src/assets/images/lab/2025年毕业合照.png
+src/assets/images/lab/2026年毕业合照.jpg
+src/assets/images/lab/graduation-2026-web.jpg
+src/assets/images/lab/graduation-2026.jpg
+src/assets/images/members/zhangruijie.jpg
+src/data/news.ts

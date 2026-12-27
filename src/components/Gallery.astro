@@ -1,0 +1,71 @@
+---
+import { Image } from 'astro:assets';
+import { photos } from '../data/lab';
+import { url, type Lang } from '../lib/site';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === 'zh';
+---
+<div class="gallery" role="region" aria-label={zh ? '课题组合影' : 'Group photos'}>
+  <div aria-live="polite" aria-atomic="true">
+    {photos.map(({ year, title, image }, index) => (
+      <a class="slide" hidden={index > 0} href={url(lang, 'life') + '#year-' + year}>
+        <Image src={image} alt={title[lang]} priority={index === 0} width={1400}
+          widths={[560, 840, 1120, 1400]} sizes="(max-width: 800px) 90vw, (min-width: 1310px) 660px, 50vw" quality={86}/>
+        <span aria-hidden="true">{title[lang]}</span>
+      </a>
+    ))}
+  </div>
+  <div class="years" role="group" aria-label={zh ? '选择合影年份' : 'Choose photo year'} hidden>
+    {photos.map(({ year }, i) => <button type="button" aria-pressed={i === 0}>{year}</button>)}
+  </div>
+</div>
+
+<script>
+  const gallery = document.querySelector<HTMLElement>('.gallery')!;
+  const slides = gallery.querySelectorAll<HTMLAnchorElement>('.slide');
+  const years = gallery.querySelector<HTMLElement>('.years')!;
+  const choices = [...years.querySelectorAll('button')];
+
+  function show(index: number) {
+    slides.forEach((slide, i) => {
+      slide.hidden = i !== index;
+      choices[i].setAttribute('aria-pressed', String(i === index));
+    });
+  }
+  choices.forEach((choice, i) => choice.addEventListener('click', () => show(i)));
+  years.hidden = slides.length < 2;
+  gallery.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const current = choices.findIndex(choice => choice.getAttribute('aria-pressed') === 'true');
+    const index = (current + (event.key === 'ArrowLeft' ? -1 : 1) + slides.length) % slides.length;
+    show(index);
+    if (event.target instanceof HTMLAnchorElement) slides[index].focus();
+    else choices[index].focus();
+  });
+</script>
+
+<style>
+  .gallery { position: relative; min-width: 0 }
+  .slide { display: block; color: var(--muted) }
+  .slide img { width: 100%; height: auto; aspect-ratio: 1.82; object-fit: cover; object-position: center 53% }
+  .slide span { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px }
+  .slide:hover span { text-decoration: underline; color: var(--link) }
+  .years { position: absolute; bottom: 0; right: -9px; display: flex; align-items: center }
+  .years button { font: 15px/1 Georgia,serif; color: var(--muted); min-height: 44px; padding-inline: 9px }
+  .years button:hover, .years button[aria-pressed=true] { color: var(--accent); text-decoration: underline; text-underline-offset: 5px }
+  .years button[aria-pressed=true] { font-weight: bold }
+  @media(max-width: 480px) {
+    .slide img { aspect-ratio: 1.55 }
+    .slide span { font-size: 13px }
+    .years { right: -6px }
+    .years button { padding-inline: 6px; font-size: 14px }
+  }
+  @media(max-width: 375px) {
+    .years { position: static; justify-content: flex-start; margin-left: -6px }
+    .slide span { min-height: 28px; margin-top: 4px }
+  }
+  @media print { .years { display: none } }
+</style>

@@ -1,0 +1,67 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHeading from '../../components/PageHeading.astro';
+
+import { site } from '../../data/lab';
+import { languagePaths, url, type Lang } from '../../lib/site';
+
+export function getStaticPaths() { return languagePaths() }
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === 'zh';
+const programs = zh ? [
+  ['博士研究生', '生物学（生物物理学）'],
+  ['学术型硕士', '智能科学与技术'],
+  ['专业型硕士', '电子信息'],
+] : [
+  ['PhD', 'Biology (Biophysics)'],
+  ['Academic master’s', 'Intelligent Science and Technology'],
+  ['Professional master’s', 'Electronic Information'],
+];
+---
+<Layout route="contact" {lang} description={site.unit[lang] + ' · ' + site.address[lang]}>
+  <div class="wrap page">
+    <PageHeading {lang} route="contact"/>
+    <div class="columns">
+      <section>
+        <h2>{zh ? '学术交流与合作' : 'Academic correspondence'}</h2>
+        <p>{zh ? '欢迎来信咨询报考、学术交流和科研合作。' : 'Email us about graduate studies, academic visits or research collaborations.'}</p>
+        <a href={'mailto:' + site.email} class="email">{site.email}</a>
+        <dl>
+          <dt>{zh ? '单位' : 'Affiliation'}</dt>
+          <dd>{site.unit[lang]}</dd>
+          <dt>{zh ? '地址' : 'Address'}</dt>
+          <dd>{site.address[lang]}</dd>
+        </dl>
+      </section>
+      <section class="admissions">
+        <h2>{zh ? '研究生招生' : 'Graduate programs'}</h2>
+        <dl>
+          {programs.map(([degree, program]) => <div><dt>{degree}</dt><dd>{program}</dd></div>)}
+        </dl>
+        <a href={url(lang, 'research')} class="inline-link">{zh ? '研究方向' : 'Research areas'}</a>
+      </section>
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 8%; padding-top: 10px }
+  h2 { font-size: clamp(23px, 2vw, 30px); margin-bottom: 22px }
+  section { padding-top: 22px; border-top: 2px solid var(--ink) }
+  p, dd { font-size: 17px; color: var(--text) }
+  dt { font-weight: bold; margin: 22px 0 6px }
+  .email { display: inline-flex; align-items: center; gap: 13px; color: var(--link); margin-block: 20px 4px; font: 24px/1.5 Georgia, serif }
+  .email:hover { text-decoration: underline }
+  .admissions dl { border-bottom: 1px solid var(--line) }
+  dl div { display: grid; grid-template-columns: 37% 1fr; gap: 14px; padding-block: 18px; border-top: 1px solid var(--line) }
+  dl div dt { margin: 0 }
+  .inline-link { margin-top: 14px; color: var(--accent) }
+  @media(max-width: 850px) {
+    .columns { grid-template-columns: auto; gap: 34px }
+    section { padding-top: 16px }
+    dd, p, dt { font-size: 16px }
+    dl div { display: block }
+    dl div dt { margin-bottom: 6px }
+  }
+</style>

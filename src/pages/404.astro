@@ -1,0 +1,14 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { url } from '../lib/site';
+---
+<Layout lang="zh" route="home" title="404" notFound>
+  <div class="wrap page">
+    <h1>404 · 未找到该页面</h1>
+    <p lang="en">Page not found</p>
+    <a href={url('zh')} class="button">返回首页</a>
+  </div>
+</Layout>
+<style>
+  p { color: var(--muted); margin-block: 15px 34px }
+</style>
